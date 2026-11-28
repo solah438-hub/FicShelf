@@ -19,18 +19,27 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -177,6 +186,7 @@ private fun PdfScreen(
     var full by rememberSaveable { mutableStateOf(false) }
     var jump by rememberSaveable { mutableStateOf(false) }
     var find by rememberSaveable { mutableStateOf(false) }
+    var toolsOpen by rememberSaveable { mutableStateOf(false) }
     var pageText by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf("") }
@@ -211,21 +221,36 @@ private fun PdfScreen(
 
     Scaffold(topBar = {
         if (!full) TopAppBar(
-            title = { Text("PDF · ${page + 1} of ${book.count}") },
-            navigationIcon = { TextButton(onClick = back) { Text("Back") } },
-            actions = { TextButton(onClick = { full = true }) { Text("Full screen") } },
+            title = { Text("PDF reader") },
+            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            actions = {
+                Box {
+                    IconButton(onClick = { toolsOpen = true }) { Icon(Icons.Default.MoreVert, "PDF tools") }
+                    DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
+                        DropdownMenuItem(text = { Text(if (fitWidth) "Fit page" else "Fit width") }, onClick = {
+                            toolsOpen = false; fitWidth = !fitWidth
+                        })
+                        if (Build.VERSION.SDK_INT >= 35) DropdownMenuItem(text = { Text("Find in PDF") }, onClick = {
+                            toolsOpen = false; find = true
+                        })
+                        DropdownMenuItem(text = { Text("Full screen") }, onClick = { toolsOpen = false; full = true })
+                    }
+                }
+            },
         )
+    }, bottomBar = {
+        if (!full) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onClick = { page-- }, enabled = page > 0) { Text("Previous") }
+                TextButton(onClick = { pageText = (page + 1).toString(); jump = true }) { Text("${page + 1} / ${book.count}") }
+                TextButton(onClick = { page++ }, enabled = page < book.count - 1) { Text("Next") }
+            }
+        }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!full) {
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 9.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TextButton(onClick = { page-- }, enabled = page > 0) { Text("Previous") }
-                    TextButton(onClick = { page++ }, enabled = page < book.count - 1) { Text("Next") }
-                    TextButton(onClick = { fitWidth = !fitWidth }) { Text(if (fitWidth) "Fit page" else "Fit width") }
-                    TextButton(onClick = { pageText = (page + 1).toString(); jump = true }) { Text("Go to page") }
-                    if (Build.VERSION.SDK_INT >= 35) TextButton(onClick = { find = true }) { Text("Find") }
-                }
-            }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
                 val frame = bitmap
                 when {

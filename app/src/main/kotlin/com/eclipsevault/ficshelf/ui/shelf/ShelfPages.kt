@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +49,8 @@ import com.eclipsevault.ficshelf.library.DownloadStatus
 import com.eclipsevault.ficshelf.library.ShelfBook
 import com.eclipsevault.ficshelf.library.ShelfSettings
 import com.eclipsevault.ficshelf.library.ShelfSort
+import com.eclipsevault.ficshelf.ui.theme.ReadingPanel
+import com.eclipsevault.ficshelf.ui.theme.StoryCard
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -54,50 +58,72 @@ import java.util.Date
 @Composable
 internal fun HomePage(
     shelf: Bookshelf, import: () -> Unit, show: (ShelfBook) -> Unit,
-    read: (ShelfBook) -> Unit, browse: () -> Unit, statistics: () -> Unit,
+    read: (ShelfBook) -> Unit, browse: () -> Unit, library: () -> Unit,
+    downloads: () -> Unit, statistics: () -> Unit,
 ) {
-    val inProgress = shelf.books.filter { it.position != null && !it.position.completed }.sortedByDescending { it.position?.lastOpened }
     val recent = shelf.books.filter { it.position != null }.sortedByDescending { it.position?.lastOpened }
+    val resume = recent.firstOrNull { it.position?.completed == false }
     val active = shelf.downloads.count { it.status in DownloadStatus.active }
     LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Your reading shelf", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
-                    if (shelf.books.isEmpty()) Text("Import an AO3 story to read it offline.")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = browse) { Text("Browse AO3") }
-                        OutlinedButton(onClick = import) { Text("Import a link") }
+            Text("FicShelf", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
+        }
+        item {
+            val colors = MaterialTheme.colorScheme
+            Surface(shape = RoundedCornerShape(26.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (resume == null) {
+                        Text("Find your next story", style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
+                        Text("Browse AO3 and save stories to read offline.")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = browse) { Text("Browse AO3") }
+                            TextButton(onClick = import) { Text("Import a link") }
+                        }
+                    } else {
+                        Text("Continue reading", style = MaterialTheme.typography.labelLarge)
+                        Text(resume.metadata.title, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif,
+                            maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text("by " + resume.metadata.author, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val progress = (resume.position?.progress ?: 0.0).toFloat().coerceIn(0f, 1f)
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                        Text(bookStatus(resume), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Button(onClick = { read(resume) }) { Text("Resume reading") }
                     }
                 }
             }
         }
-        if (inProgress.isNotEmpty()) item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle("Continue reading")
-                BookRow(inProgress.first(), { read(inProgress.first()) })
+        if (resume != null) item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = browse) { Text("Browse AO3") }
+                OutlinedButton(onClick = import) { Text("Import a link") }
             }
         }
-        if (shelf.books.isNotEmpty()) item { BookRail("Recently added", shelf.books.sortedByDescending { it.record.addedAt }, show) }
-        if (recent.isNotEmpty()) item { BookRail("Recently read", recent, show) }
+        if (shelf.books.isNotEmpty()) item {
+            BookRail("Recently added", shelf.books.sortedByDescending { it.record.addedAt }, show, library)
+        }
+        val history = recent.filter { it.record.id != resume?.record?.id }
+        if (history.isNotEmpty()) item { BookRail("Recently read", history, show) }
         val favorites = shelf.books.filter { it.record.favorite }
         if (favorites.isNotEmpty()) item { BookRail("Favorites", favorites, show) }
-        if (active > 0) item { Text("$active active downloads", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (shelf.books.isNotEmpty()) item { TextButton(onClick = statistics) { Text("Reading statistics") } }
+        if (active > 0 || shelf.books.isNotEmpty()) item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (active > 0) TextButton(onClick = downloads) { Text("Downloads ($active active)") }
+                if (shelf.books.isNotEmpty()) TextButton(onClick = statistics) { Text("Reading statistics") }
+            }
+        }
     }
 }
 
 @Composable
-private fun BookRail(title: String, books: List<ShelfBook>, show: (ShelfBook) -> Unit) {
+private fun BookRail(title: String, books: List<ShelfBook>, show: (ShelfBook) -> Unit, viewAll: (() -> Unit)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(title)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
+            if (viewAll != null) TextButton(onClick = viewAll) { Text("View Library") }
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(books.take(10), key = { it.record.id }) { book ->
                 BookTile(book, Modifier.size(width = 154.dp, height = 174.dp)) { show(book) }
@@ -117,6 +143,7 @@ internal fun LibraryPage(
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var filterName by rememberSaveable { mutableStateOf(ShelfFilter.All.name) }
+    var sortOpen by rememberSaveable { mutableStateOf(false) }
     val filter = ShelfFilter.valueOf(filterName)
     val matching = shelf.books.filter { book ->
         val matches = when (filter) {
@@ -163,8 +190,21 @@ internal fun LibraryPage(
             }
         }
         item {
-            SettingsChoices("Sort by", ShelfSort.entries.map { it.label }, settings.sort.label) { choice ->
-                model.changeSettings { it.copy(sort = ShelfSort.entries.first { sort -> sort.label == choice }) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val count = sorted.size
+                Text(if (count == 1) "1 story" else "$count stories", Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                Box {
+                    TextButton(onClick = { sortOpen = true }) { Text(settings.sort.label) }
+                    DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                        ShelfSort.entries.forEach { sort ->
+                            DropdownMenuItem(text = { Text(sort.label) }, onClick = {
+                                model.changeSettings { it.copy(sort = sort) }
+                                sortOpen = false
+                            })
+                        }
+                    }
+                }
             }
         }
         if (sorted.isEmpty()) item {
@@ -212,7 +252,7 @@ internal fun DownloadsPage(shelf: Bookshelf, model: ShelfViewModel, show: (Shelf
 @Composable
 private fun DownloadRow(row: DownloadRecord, cancel: () -> Unit, retry: () -> Unit, open: (() -> Unit)?) {
     val context = LocalContext.current
-    Card {
+    ReadingPanel {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(row.title, style = MaterialTheme.typography.titleMedium)
             Text(row.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,11 +277,11 @@ private fun DownloadRow(row: DownloadRecord, cancel: () -> Unit, retry: () -> Un
 
 @Composable
 internal fun BookRow(book: ShelfBook, click: () -> Unit) {
-    Card(onClick = click, modifier = Modifier.fillMaxWidth()) {
+    StoryCard(onClick = click, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Cover(book.metadata.title, Modifier.size(48.dp, 64.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(book.metadata.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(book.metadata.title, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(book.metadata.author, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (book.metadata.fandoms.isNotEmpty()) {
                     Text(book.metadata.fandoms.joinToString(", "), style = MaterialTheme.typography.bodySmall,
@@ -255,10 +295,10 @@ internal fun BookRow(book: ShelfBook, click: () -> Unit) {
 
 @Composable
 private fun BookTile(book: ShelfBook, modifier: Modifier, click: () -> Unit) {
-    ElevatedCard(onClick = click, modifier = modifier) {
+    StoryCard(onClick = click, modifier = modifier) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Cover(book.metadata.title, Modifier.size(44.dp, 56.dp))
-            Text(book.metadata.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(book.metadata.title, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(book.metadata.author, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(bookStatus(book), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         }
@@ -267,15 +307,22 @@ private fun BookTile(book: ShelfBook, modifier: Modifier, click: () -> Unit) {
 
 @Composable
 internal fun Cover(title: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val palette = when ((title.hashCode() and Int.MAX_VALUE) % 3) {
+        0 -> colors.primaryContainer to colors.onPrimaryContainer
+        1 -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.tertiaryContainer to colors.onTertiaryContainer
+    }
     Box(
         modifier.clip(RoundedCornerShape(topStart = 5.dp, topEnd = 11.dp, bottomEnd = 11.dp, bottomStart = 5.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .background(Brush.horizontalGradient(listOf(palette.second.copy(alpha = .33f), palette.first, palette.first),
+                startX = 0f, endX = 24f)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "F",
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = palette.second,
             fontFamily = FontFamily.Serif
         )
     }
@@ -283,7 +330,7 @@ internal fun Cover(title: String, modifier: Modifier) {
 
 @Composable
 internal fun EmptyCard(title: String, message: String) {
-    Card(Modifier.fillMaxWidth()) {
+    ReadingPanel {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -292,7 +339,7 @@ internal fun EmptyCard(title: String, message: String) {
 }
 
 @Composable
-internal fun SectionTitle(title: String) = Text(title, style = MaterialTheme.typography.titleLarge)
+internal fun SectionTitle(title: String) = Text(title, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
 
 private fun bookStatus(book: ShelfBook): String {
     val position = book.position
@@ -312,10 +359,16 @@ internal fun StatisticsPage(shelf: Bookshelf, show: (ShelfBook) -> Unit) {
     val history = shelf.books.filter { it.position != null }.sortedByDescending { it.position?.lastOpened }
     val total = shelf.books.sumOf { it.position?.seconds ?: 0 }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Stories completed   ${history.count { it.position?.completed == true }}") }
-        item { Text("Currently reading   ${history.count { it.position?.completed == false }}") }
-        item { Text("Words in Library   ${NumberFormat.getIntegerInstance().format(shelf.books.sumOf { it.metadata.words })}") }
-        item { Text("Reading time   ${total / 3600} h ${total % 3600 / 60} min") }
+        item {
+            ReadingPanel {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatRow("Stories completed", history.count { it.position?.completed == true }.toString())
+                    StatRow("Currently reading", history.count { it.position?.completed == false }.toString())
+                    StatRow("Words in Library", NumberFormat.getIntegerInstance().format(shelf.books.sumOf { it.metadata.words }))
+                    StatRow("Reading time", "${total / 3600} h ${total % 3600 / 60} min")
+                }
+            }
+        }
         if (history.isNotEmpty()) item { SectionTitle("Reading history") }
         items(history, key = { it.record.id }) { book ->
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -331,8 +384,14 @@ internal fun StatisticsPage(shelf: Bookshelf, show: (ShelfBook) -> Unit) {
 internal fun StoragePage(shelf: Bookshelf, show: (ShelfBook) -> Unit) {
     val context = LocalContext.current
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { SectionTitle(Formatter.formatFileSize(context, shelf.books.sumOf { it.record.fileBytes })) }
-        item { Text("${shelf.books.size} stories in app storage") }
+        item {
+            ReadingPanel {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionTitle(Formatter.formatFileSize(context, shelf.books.sumOf { it.record.fileBytes }))
+                    Text("${shelf.books.size} stories in app storage", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         items(shelf.books.sortedByDescending { it.record.fileBytes }, key = { it.record.id }) { book ->
             Row(Modifier.fillMaxWidth().clickable { show(book) }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(book.metadata.title, modifier = Modifier.weight(1f))
@@ -340,5 +399,13 @@ internal fun StoragePage(shelf: Bookshelf, show: (ShelfBook) -> Unit) {
             }
             HorizontalDivider()
         }
+    }
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
 }

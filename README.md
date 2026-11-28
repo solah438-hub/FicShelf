@@ -14,6 +14,8 @@
 
 **New in v1.2.0.** Browse and search public AO3 works, share a story from your browser into FicShelf, and save an EPUB without adding the story to your Library. The in-app updater now shows download progress as a percentage. See the [v1.2.0 changelog](CHANGELOG.md#120---2026-11-28).
 
+**In development.** The current source opens recent AO3 works directly from the **Browse** tab and puts your current story first on **Home**. The reader’s **Aa** sheet includes font size, font family, page color, and **Keep Screen On**. Settings are grouped by category. See the [unreleased changes](CHANGELOG.md#unreleased).
+
 ## Find and save stories
 
 | I want to… | Where to go |

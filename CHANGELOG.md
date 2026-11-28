@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Redesigned Home, Library, Downloads, story previews and details, and the EPUB and PDF reading controls.
+- Moved Settings into separate category pages for appearance, reading, library, downloads, app updates, and app information.
+- Made Browse a main tab that loads recent public AO3 works on first open.
+- Moved the reader’s font, page color, spacing, brightness, and **Keep Screen On** controls into the **Aa** sheet.
+
 ## 1.2.0 - 2026-11-28
 
 - Added AO3 public browsing, search, and an optional complete-works filter.

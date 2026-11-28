@@ -20,6 +20,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +50,8 @@ import com.eclipsevault.ficshelf.library.CollectionRecord
 import com.eclipsevault.ficshelf.library.ShelfBook
 import com.eclipsevault.ficshelf.library.WorkMetadata
 import com.eclipsevault.ficshelf.reader.PdfOptions
+import com.eclipsevault.ficshelf.ui.theme.ReadingPanel
+import com.eclipsevault.ficshelf.ui.theme.StoryCard
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -63,6 +67,7 @@ internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: 
     val browser = LocalUriHandler.current
     val focus = LocalFocusManager.current
     var input by rememberSaveable(initialUrl) { mutableStateOf(initialUrl) }
+    var showLinkForm by rememberSaveable(initialUrl) { mutableStateOf(initialUrl.isBlank()) }
     fun requestPreview() {
         if (input.isBlank() || state == PreviewState.Loading || savingFile) return
         focus.clearFocus()
@@ -72,7 +77,9 @@ internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: 
         uri?.let { model.importHtml(it) }
     }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        item {
+        if (showLinkForm || state == PreviewState.Idle) item {
+          ReadingPanel {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it; model.clearPreview() },
@@ -84,18 +91,17 @@ internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: 
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { requestPreview() })
             )
-        }
-        item {
-            Button(onClick = ::requestPreview, enabled = input.isNotBlank() && state != PreviewState.Loading && !savingFile) {
-                Text("Preview story")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = ::requestPreview, enabled = input.isNotBlank() && state != PreviewState.Loading && !savingFile) {
+                    Text("Preview story")
+                }
+                TextButton(enabled = state != PreviewState.Loading && !savingFile, onClick = {
+                    focus.clearFocus()
+                    openHtml.launch(arrayOf("text/html", "application/xhtml+xml", "application/octet-stream"))
+                }) { Text("Import an AO3 HTML file") }
             }
-        }
-        item {
-            TextButton(enabled = state != PreviewState.Loading && !savingFile, onClick = {
-                focus.clearFocus()
-                openHtml.launch(arrayOf("text/html", "application/xhtml+xml", "application/octet-stream"))
-            }) { Text("Import an AO3 HTML file") }
-            Text("Use a file from AO3’s Download menu.", style = MaterialTheme.typography.bodySmall)
+            }
+          }
         }
         when (val result = state) {
             PreviewState.Idle, is PreviewState.NeedsConsent -> Unit
@@ -105,7 +111,12 @@ internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: 
                     TextButton(onClick = openLibrary) { Text("Open Library") }
                 }
             }
-            PreviewState.Loading -> item { CircularProgressIndicator(Modifier.size(26.dp)) }
+            PreviewState.Loading -> item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Text("Loading story preview…")
+                }
+            }
             is PreviewState.Problem -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(result.message, color = MaterialTheme.colorScheme.error)
@@ -152,6 +163,9 @@ internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: 
                 }
             }
         }
+        if (!showLinkForm && state != PreviewState.Idle && state != PreviewState.Loading) item {
+            TextButton(enabled = !savingFile, onClick = { showLinkForm = true }) { Text("Use a different link") }
+        }
     }
     (state as? PreviewState.NeedsConsent)?.let { gated ->
         AdultContentDialog(model::clearPreview) { model.confirmPreview(gated.prompt) }
@@ -172,6 +186,8 @@ internal fun StoryPage(
     var includeMetadata by rememberSaveable { mutableStateOf(false) }
     var margin by rememberSaveable { mutableStateOf(48) }
     var confirmRefresh by rememberSaveable { mutableStateOf(false) }
+    var storyActions by rememberSaveable { mutableStateOf(false) }
+    var showMetadata by rememberSaveable { mutableStateOf(false) }
     val outputName = safeFileTitle(book.metadata.title)
     val epub = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/epub+zip")) {
         it?.let { uri -> model.export(book, uri) }
@@ -188,17 +204,23 @@ internal fun StoryPage(
                 FilledTonalButton(onClick = { model.favorite(story.id) }) {
                     Text(if (story.favorite) "Remove favorite" else "Favorite")
                 }
-                TextButton(onClick = { manageCollections = true }) { Text("Manage collections") }
-                TextButton(onClick = { browser.openUri(story.sourceUrl) }) { Text("Open on AO3") }
-            }
-        }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { epub.launch("$outputName.epub") }) { Text("Export EPUB") }
-                TextButton(onClick = { configurePdf = true }) { Text("Export PDF") }
-                TextButton(onClick = { model.checkForStoryUpdate(book) }) { Text("Check for story updates") }
-                TextButton(onClick = { confirmRemoval = true }) {
-                    Text("Remove from Library", color = MaterialTheme.colorScheme.error)
+                androidx.compose.foundation.layout.Box {
+                    TextButton(onClick = { storyActions = true }) { Text("Story actions") }
+                    DropdownMenu(expanded = storyActions, onDismissRequest = { storyActions = false }) {
+                        listOf<Pair<String, () -> Unit>>(
+                            "Manage collections" to { manageCollections = true },
+                            "Open on AO3" to { browser.openUri(story.sourceUrl) },
+                            "Export EPUB" to { epub.launch("$outputName.epub") },
+                            "Export PDF" to { configurePdf = true },
+                            "Check for story updates" to { model.checkForStoryUpdate(book) },
+                            "Remove from Library" to { confirmRemoval = true },
+                        ).forEach { (label, action) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                storyActions = false
+                                action()
+                            })
+                        }
+                    }
                 }
             }
         }
@@ -221,16 +243,28 @@ internal fun StoryPage(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val progress = book.position
-                if (progress != null) Text("Reading progress · ${(progress.progress * 100).toInt()}%")
+                if (progress != null) {
+                    Text("Reading progress · ${(progress.progress * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
+                    LinearProgressIndicator(progress = { progress.progress.toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                }
+                if (book.metadata.summary.isNotBlank()) {
+                    SectionTitle("Summary")
+                    Text(book.metadata.summary)
+                }
+                TextButton(onClick = { showMetadata = !showMetadata }) {
+                    Text(if (showMetadata) "Hide story information" else "Story information")
+                }
+                if (showMetadata) {
                 Text("Downloaded ${DateFormat.getDateTimeInstance().format(Date(story.downloadedAt))}",
                     style = MaterialTheme.typography.bodySmall)
-                MetadataPanel(book.metadata)
+                    MetadataPanel(book.metadata, includeSummary = false)
+                }
             }
         }
         item { SectionTitle("Chapters") }
         items(story.chapterList(), key = { it.key }) { chapter ->
-            TextButton(onClick = { read(chapter.href) }, modifier = Modifier.fillMaxWidth()) {
-                Text(chapter.title, modifier = Modifier.fillMaxWidth())
+            StoryCard(onClick = { read(chapter.href) }, modifier = Modifier.fillMaxWidth()) {
+                Text(chapter.title, modifier = Modifier.fillMaxWidth().padding(15.dp), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -306,13 +340,14 @@ private fun StoryHeading(metadata: WorkMetadata) {
 }
 
 @Composable
-private fun MetadataPanel(metadata: WorkMetadata) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (metadata.summary.isNotBlank()) {
+private fun MetadataPanel(metadata: WorkMetadata, includeSummary: Boolean = true) {
+    ReadingPanel {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (includeSummary && metadata.summary.isNotBlank()) {
             SectionTitle("Summary")
             Text(metadata.summary)
+            HorizontalDivider()
         }
-        HorizontalDivider()
         MetadataText("Fandoms", metadata.fandoms.joinToString(", "))
         MetadataText("Rating", metadata.rating)
         MetadataText("Warnings", metadata.warnings.joinToString(", "))
@@ -326,6 +361,7 @@ private fun MetadataPanel(metadata: WorkMetadata) {
         MetadataText("Relationships", metadata.relationships.joinToString(", "))
         MetadataText("Characters", metadata.characters.joinToString(", "))
         MetadataText("Tags", metadata.tags.joinToString(", "))
+      }
     }
 }
 
@@ -393,10 +429,14 @@ internal fun CollectionsPage(shelf: Bookshelf, model: ShelfViewModel, show: (She
 
 @Composable
 private fun CollectionRow(collection: CollectionRecord, selected: Boolean, select: () -> Unit, rename: () -> Unit, delete: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        FilterChip(selected, select, label = { Text(collection.name) })
-        TextButton(onClick = rename) { Text("Rename") }
-        TextButton(onClick = delete) { Text("Delete") }
+    ReadingPanel {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            FilterChip(selected, select, label = { Text(collection.name) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                TextButton(onClick = rename) { Text("Rename") }
+                TextButton(onClick = delete) { Text("Delete") }
+            }
+        }
     }
 }
 

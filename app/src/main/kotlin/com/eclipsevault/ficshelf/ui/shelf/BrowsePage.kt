@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,9 +13,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,9 +32,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -43,6 +49,7 @@ import com.eclipsevault.ficshelf.source.BrowseResults
 import com.eclipsevault.ficshelf.source.BrowseWork
 import com.eclipsevault.ficshelf.source.SourceProblem
 import com.eclipsevault.ficshelf.source.WorkReference
+import com.eclipsevault.ficshelf.ui.theme.StoryCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,6 +66,10 @@ internal class BrowseViewModel(application: Application) : AndroidViewModel(appl
     private val source = (application as FicShelfApplication).source
     private val mutable = MutableStateFlow(BrowseState())
     val state = mutable.asStateFlow()
+
+    fun loadLatestIfNeeded() {
+        if (mutable.value.requested == null) search(BrowseRequest())
+    }
 
     fun search(request: BrowseRequest) {
         val previous = mutable.value
@@ -92,6 +103,7 @@ internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = 
     val current = state.results
     var lastShownPage by rememberSaveable { mutableStateOf<String?>(null) }
     val pageKey = current?.request?.url()?.toString()
+    LaunchedEffect(model) { model.loadLatestIfNeeded() }
     LaunchedEffect(pageKey) {
         if (pageKey != null && lastShownPage != pageKey) {
             if (lastShownPage != null) list.scrollToItem(0)
@@ -106,20 +118,37 @@ internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = 
 
     LazyColumn(state = list, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            Text("Browse AO3", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
+        }
+        item {
             OutlinedTextField(
                 input, { input = it.take(200) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Title, author, fandom, or tags") },
+                label = { Text("Search titles, fandoms, or tags") },
+                leadingIcon = { Icon(Icons.Default.Search, null) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { search() })
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(completeOnly, { completeOnly = !completeOnly }, label = { Text("Complete only") })
-                Button(onClick = ::search, enabled = !state.loading) {
-                    Text(if (input.isBlank() && !completeOnly) "Latest works" else "Search AO3")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
+                FilterChip(
+                    selected = completeOnly,
+                    onClick = { completeOnly = !completeOnly; search() },
+                    enabled = !state.loading,
+                    label = { Text("Complete only") },
+                )
+                if (input.isNotBlank()) TextButton(onClick = ::search, enabled = !state.loading) { Text("Search") }
+                if (state.requested?.let { it.query.isNotBlank() || it.completeOnly } == true) {
+                    TextButton(onClick = { input = ""; completeOnly = false; search() }, enabled = !state.loading) {
+                        Text("Latest works")
+                    }
                 }
             }
         }
-        if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (state.loading) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (current == null) Text(if (state.requested == BrowseRequest()) "Loading recent works…" else "Loading works…")
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
         state.error?.let { error ->
             item {
                 Text(error, color = MaterialTheme.colorScheme.error)
@@ -136,11 +165,19 @@ internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = 
         if (current != null) {
             item {
                 val request = current.request
-                SectionTitle(when {
-                    request.query.isNotBlank() -> "Results for “" + request.query + "”"
-                    request.completeOnly -> "Complete works"
-                    else -> "Latest works"
-                })
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when {
+                            request.query.isNotBlank() -> "Results for “" + request.query + "”"
+                            request.completeOnly -> "Complete works"
+                            else -> "Latest works"
+                        },
+                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                    )
+                    IconButton(onClick = { model.search(request) }, enabled = !state.loading) {
+                        Icon(Icons.Default.Refresh, "Refresh works")
+                    }
+                }
             }
             if (current.works.isEmpty()) {
                 item { EmptyCard("No matching works", "Try a different search or remove the filter.") }
@@ -167,12 +204,13 @@ internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = 
 
 @Composable
 private fun BrowseRow(work: BrowseWork, open: () -> Unit) {
-    Card(onClick = open, modifier = Modifier.fillMaxWidth()) {
+    StoryCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(work.title, style = MaterialTheme.typography.titleMedium)
-            Text(work.author, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(work.title, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
+            Text("by " + work.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (work.fandoms.isNotEmpty()) {
-                Text(work.fandoms.joinToString(", "), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(work.fandoms.joinToString(", "), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val details = listOf(work.rating, work.words.takeIf(String::isNotBlank)?.plus(" words").orEmpty(),
                 work.chapters.takeIf(String::isNotBlank)?.plus(" chapters").orEmpty()).filter(String::isNotBlank)

@@ -7,23 +7,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -38,9 +31,8 @@ import com.eclipsevault.ficshelf.update.RELEASES_URL
 import com.eclipsevault.ficshelf.update.UpdateState
 import com.eclipsevault.ficshelf.update.UpdatesViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsScreen(beforeAbout: @Composable () -> Unit = {}, model: UpdatesViewModel = viewModel()) {
+internal fun AppUpdatesPanel(model: UpdatesViewModel = viewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -66,23 +58,13 @@ internal fun SettingsScreen(beforeAbout: @Composable () -> Unit = {}, model: Upd
         if (context.packageManager.canRequestPackageInstalls()) install()
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { insets ->
         Column(
             modifier = Modifier
-                .padding(insets)
-                .consumeWindowInsets(insets)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .fillMaxWidth()
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            beforeAbout()
-            Text("About", style = MaterialTheme.typography.headlineSmall)
-            Text("FicShelf ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
-            Text("Created by Ahmed Solah", color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-
-            Text("App updates", style = MaterialTheme.typography.headlineSmall)
+            Text("Installed version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
             val busy = state is UpdateState.Checking || state is UpdateState.Downloading
             when (val update = state) {
                 UpdateState.Idle -> Unit
@@ -129,7 +111,6 @@ internal fun SettingsScreen(beforeAbout: @Composable () -> Unit = {}, model: Upd
             OutlinedButton(onClick = model::check, enabled = !busy) { Text("Check for updates") }
             TextButton(onClick = { uriHandler.openUri(RELEASES_URL) }) { Text("View GitHub Releases") }
         }
-    }
 }
 
 @Composable
