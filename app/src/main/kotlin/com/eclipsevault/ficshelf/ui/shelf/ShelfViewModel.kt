@@ -60,6 +60,7 @@ internal class ShelfViewModel(application: Application) : AndroidViewModel(appli
     val data = library.shelf.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Bookshelf())
     private val messages = Channel<String>(Channel.BUFFERED)
     val notices = messages.receiveAsFlow()
+    val directEpub = DirectEpubExport(app, viewModelScope, ::notify)
     private val mutablePreview = MutableStateFlow<PreviewState>(PreviewState.Idle)
     val preview = mutablePreview.asStateFlow()
     private val mutableUpdates = MutableStateFlow<Map<String, StoryUpdate>>(emptyMap())
@@ -69,11 +70,13 @@ internal class ShelfViewModel(application: Application) : AndroidViewModel(appli
     fun changeSettings(change: (ShelfSettings) -> ShelfSettings) = app.preferences.change(change)
 
     fun clearPreview() {
+        directEpub.cancel()
         previewJob?.cancel()
         mutablePreview.value = PreviewState.Idle
     }
 
     fun findWork(input: String) {
+        directEpub.cancel()
         previewJob?.cancel()
         val reference = WorkReference.parse(input)
         if (reference == null) {
@@ -105,6 +108,7 @@ internal class ShelfViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun importHtml(uri: Uri) {
+        directEpub.cancel()
         previewJob?.cancel()
         mutablePreview.value = PreviewState.Loading
         previewJob = viewModelScope.launch {

@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+- Added AO3 public browsing, search, and an optional complete-works filter.
+- Opened AO3 links shared from a browser directly in the import preview.
+- Added standalone EPUB downloads from the story preview.
+- Added a percentage and progress bar while the in-app updater downloads an APK.
+
+## 1.1.0 - 2026-11-28
+
 - Honored AO3 retry windows across previews and queued downloads.
 - Added per-work adult-content confirmation and offline import of official AO3 HTML files.
-
 - Added AO3 preview, chapter validation, background downloads, and manual story updates.
 - Added an offline Library with search, filters, favorites, collections, and reading statistics.
 - Added Readium EPUB reading, bookmarks, search, and persistent reading controls.

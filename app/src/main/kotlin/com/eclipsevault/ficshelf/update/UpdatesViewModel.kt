@@ -14,7 +14,7 @@ internal sealed interface UpdateState {
     data object Checking : UpdateState
     data object Current : UpdateState
     data class Available(val release: GitHubRelease, val error: String? = null) : UpdateState
-    data class Downloading(val release: GitHubRelease) : UpdateState
+    data class Downloading(val release: GitHubRelease, val percent: Int = 0) : UpdateState
     data class Ready(val release: GitHubRelease, val apk: File, val error: String? = null) : UpdateState
     data class Failed(val message: String) : UpdateState
 }
@@ -42,10 +42,14 @@ internal class UpdatesViewModel(application: Application) : AndroidViewModel(app
 
     fun download() {
         val available = state.value as? UpdateState.Available ?: return
-        mutableState.value = UpdateState.Downloading(available.release)
+        val release = available.release
+        mutableState.value = UpdateState.Downloading(release)
         viewModelScope.launch {
             mutableState.value = try {
-                UpdateState.Ready(available.release, updates.download(available.release))
+                val apk = updates.download(release) { percent ->
+                    mutableState.value = UpdateState.Downloading(release, percent)
+                }
+                UpdateState.Ready(release, apk)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

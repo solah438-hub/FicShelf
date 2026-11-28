@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -83,14 +84,19 @@ internal fun SettingsScreen(beforeAbout: @Composable () -> Unit = {}, model: Upd
 
             Text("App updates", style = MaterialTheme.typography.headlineSmall)
             val busy = state is UpdateState.Checking || state is UpdateState.Downloading
-            if (busy) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-
             when (val update = state) {
                 UpdateState.Idle -> Unit
-                UpdateState.Checking -> Text("Checking GitHub Releases…")
+                UpdateState.Checking -> {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Text("Checking GitHub Releases…")
+                }
                 UpdateState.Current -> Text("No newer stable release is available.")
                 is UpdateState.Failed -> ErrorMessage(update.message)
-                is UpdateState.Downloading -> Text("Downloading FicShelf ${update.release.tag}…")
+                is UpdateState.Downloading -> {
+                    Text(if (update.percent == 100) "Verifying the update…" else "Downloading FicShelf ${update.release.tag}…")
+                    LinearProgressIndicator(progress = { update.percent / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text("${update.percent}% downloaded", style = MaterialTheme.typography.labelMedium)
+                }
                 is UpdateState.Available -> {
                     Text("FicShelf ${update.release.tag} is available.", style = MaterialTheme.typography.titleMedium)
                     if (update.release.notes.isNotBlank()) Text(update.release.notes)

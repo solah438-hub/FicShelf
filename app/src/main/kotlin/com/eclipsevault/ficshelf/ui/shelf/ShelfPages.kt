@@ -24,6 +24,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +54,7 @@ import java.util.Date
 @Composable
 internal fun HomePage(
     shelf: Bookshelf, import: () -> Unit, show: (ShelfBook) -> Unit,
-    read: (ShelfBook) -> Unit, statistics: () -> Unit,
+    read: (ShelfBook) -> Unit, browse: () -> Unit, statistics: () -> Unit,
 ) {
     val inProgress = shelf.books.filter { it.position != null && !it.position.completed }.sortedByDescending { it.position?.lastOpened }
     val recent = shelf.books.filter { it.position != null }.sortedByDescending { it.position?.lastOpened }
@@ -71,7 +72,10 @@ internal fun HomePage(
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Your reading shelf", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
                     if (shelf.books.isEmpty()) Text("Import an AO3 story to read it offline.")
-                    Button(onClick = import) { Text("Import from AO3") }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = browse) { Text("Browse AO3") }
+                        OutlinedButton(onClick = import) { Text("Import a link") }
+                    }
                 }
             }
         }

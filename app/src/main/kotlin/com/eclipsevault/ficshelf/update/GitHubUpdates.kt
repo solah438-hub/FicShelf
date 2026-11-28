@@ -77,7 +77,7 @@ internal class GitHubUpdates(private val context: Context) {
         GitHubRelease(tag, notes, version, asset)
     }
 
-    suspend fun download(release: GitHubRelease): File = withContext(Dispatchers.IO) {
+    suspend fun download(release: GitHubRelease, onProgress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val asset = checkNotNull(release.asset)
         val directory = File(context.cacheDir, "app-updates").apply { mkdirs() }
         val partial = File.createTempFile("ficshelf-", ".apk", directory)
@@ -88,6 +88,7 @@ internal class GitHubUpdates(private val context: Context) {
                 partial.outputStream().buffered().use { output ->
                     response.inputStream.buffered().use { input ->
                         var received = 0L
+                        var lastPercent = 0
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             coroutineContext.ensureActive()
@@ -97,6 +98,11 @@ internal class GitHubUpdates(private val context: Context) {
                             if (received > asset.size) throw IOException("APK exceeds the release asset size")
                             digest.update(buffer, 0, count)
                             output.write(buffer, 0, count)
+                            val percent = (received * 100 / asset.size).toInt()
+                            if (percent > lastPercent) {
+                                lastPercent = percent
+                                onProgress(percent)
+                            }
                         }
                         if (received != asset.size) throw IOException("APK download is incomplete")
                     }

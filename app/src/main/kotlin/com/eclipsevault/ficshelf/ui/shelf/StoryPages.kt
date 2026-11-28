@@ -23,7 +23,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,13 +53,18 @@ import java.text.NumberFormat
 import java.util.Date
 
 @Composable
-internal fun ImportPage(model: ShelfViewModel, openLibrary: () -> Unit, queued: () -> Unit) {
+internal fun ImportPage(model: ShelfViewModel, initialUrl: String, openLibrary: () -> Unit, queued: () -> Unit) {
     val state by model.preview.collectAsStateWithLifecycle()
+    val epub by model.directEpub.state.collectAsStateWithLifecycle()
+    val savingFile = epub is DirectEpubState.Preparing || epub is DirectEpubState.Ready || epub == DirectEpubState.Saving
+    val saveEpub = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/epub+zip")) {
+        model.directEpub.choose(it)
+    }
     val browser = LocalUriHandler.current
     val focus = LocalFocusManager.current
-    var input by rememberSaveable { mutableStateOf("") }
+    var input by rememberSaveable(initialUrl) { mutableStateOf(initialUrl) }
     fun requestPreview() {
-        if (input.isBlank() || state == PreviewState.Loading) return
+        if (input.isBlank() || state == PreviewState.Loading || savingFile) return
         focus.clearFocus()
         model.findWork(input)
     }
@@ -73,18 +80,18 @@ internal fun ImportPage(model: ShelfViewModel, openLibrary: () -> Unit, queued: 
                 supportingText = { Text("Paste the link to a work or one of its chapters.") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = state != PreviewState.Loading,
+                enabled = state != PreviewState.Loading && !savingFile,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { requestPreview() })
             )
         }
         item {
-            Button(onClick = ::requestPreview, enabled = input.isNotBlank() && state != PreviewState.Loading) {
+            Button(onClick = ::requestPreview, enabled = input.isNotBlank() && state != PreviewState.Loading && !savingFile) {
                 Text("Preview story")
             }
         }
         item {
-            TextButton(enabled = state != PreviewState.Loading, onClick = {
+            TextButton(enabled = state != PreviewState.Loading && !savingFile, onClick = {
                 focus.clearFocus()
                 openHtml.launch(arrayOf("text/html", "application/xhtml+xml", "application/octet-stream"))
             }) { Text("Import an AO3 HTML file") }
@@ -113,8 +120,32 @@ internal fun ImportPage(model: ShelfViewModel, openLibrary: () -> Unit, queued: 
                 val preview = result.work
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     StoryHeading(preview.metadata)
-                    Button(onClick = { model.queue(preview); queued() }, enabled = preview.assetUrl != null) {
-                        Text("Download to Library")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { model.queue(preview); queued() }, enabled = preview.assetUrl != null && !savingFile) {
+                            Text("Download to Library")
+                        }
+                        OutlinedButton(onClick = { model.directEpub.prepare(preview) }, enabled = preview.assetUrl != null && !savingFile) {
+                            Text("Download EPUB")
+                        }
+                    }
+                    when (val export = epub) {
+                        DirectEpubState.Idle -> Unit
+                        is DirectEpubState.Preparing -> {
+                            Text(if (export.total > 0 && export.bytes >= export.total) "Preparing EPUB…" else "Downloading EPUB…")
+                            if (export.total > 0 && export.bytes < export.total) {
+                                LinearProgressIndicator(progress = { (export.bytes.toFloat() / export.total).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth())
+                            } else LinearProgressIndicator(Modifier.fillMaxWidth())
+                            TextButton(onClick = model.directEpub::cancel) { Text("Cancel EPUB download") }
+                        }
+                        is DirectEpubState.Ready -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = { saveEpub.launch(safeFileTitle(export.title) + ".epub") }) {
+                                Text("Save EPUB file")
+                            }
+                            TextButton(onClick = model.directEpub::cancel) { Text("Discard download") }
+                        }
+                        DirectEpubState.Saving -> Text("Saving EPUB…")
+                        is DirectEpubState.Problem -> Text(export.message, color = MaterialTheme.colorScheme.error)
                     }
                     if (preview.assetUrl == null) Text("AO3 has no HTML download available for this work.")
                     MetadataPanel(preview.metadata)
@@ -141,8 +172,7 @@ internal fun StoryPage(
     var includeMetadata by rememberSaveable { mutableStateOf(false) }
     var margin by rememberSaveable { mutableStateOf(48) }
     var confirmRefresh by rememberSaveable { mutableStateOf(false) }
-    val outputName = book.metadata.title.replace(Regex("""[\/:*?"<>|]+"""), "_")
-        .trim().take(100).ifBlank { "Story" }
+    val outputName = safeFileTitle(book.metadata.title)
     val epub = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/epub+zip")) {
         it?.let { uri -> model.export(book, uri) }
     }
@@ -391,3 +421,7 @@ private fun AdultContentDialog(dismiss: () -> Unit, continueToWork: () -> Unit) 
         confirmButton = { TextButton(onClick = continueToWork) { Text("Continue to preview") } }
     )
 }
+
+private fun safeFileTitle(title: String): String =
+    title.filterNot(Char::isISOControl).replace(Regex("""[\\/:*?"<>|]+"""), "_")
+        .trim().take(100).ifBlank { "Story" }

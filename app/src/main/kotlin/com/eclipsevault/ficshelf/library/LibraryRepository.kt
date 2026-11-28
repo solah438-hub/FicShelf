@@ -220,7 +220,8 @@ internal class LibraryRepository(
             it.extension == "epub" && it.name !in retained && it.lastModified() < cutoff
         }.forEach { it.delete() }
         context.cacheDir.listFiles().orEmpty().filter {
-            it.name.startsWith("story-") && it.extension == "html" && it.lastModified() < cutoff
+            it.lastModified() < cutoff && ((it.name.startsWith("story-") && it.extension == "html") ||
+                (it.name.startsWith("export-") && it.extension == "epub"))
         }.forEach { it.delete() }
     }
 

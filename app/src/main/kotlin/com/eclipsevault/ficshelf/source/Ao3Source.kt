@@ -77,22 +77,29 @@ internal class Ao3Source(private val limits: Ao3AccessPolicy) {
         withContext(Dispatchers.IO) {
             require(adultPrompt == null || adultPrompt.reference == reference)
             val uri = adultPrompt?.url ?: URI(reference.url)
-            val doc = request(uri, reference, consent = adultPrompt != null) { response, signal ->
-                if (response.contentLengthLong > PREVIEW_LIMIT) throw SourceProblem("This work page is too large.")
-                val buffer = java.io.ByteArrayOutputStream()
-                response.inputStream.use { input ->
-                    val bytes = ByteArray(32 * 1024)
-                    while (true) {
-                        signal()
-                        val read = input.read(bytes)
-                        if (read < 0) break
-                        if (buffer.size() + read > PREVIEW_LIMIT) throw SourceProblem("This work page is too large.")
-                        buffer.write(bytes, 0, read)
-                    }
-                }
-                buffer.toByteArray().inputStream().use { Jsoup.parse(it, null, response.url.toString()) }
-            }
+            val doc = readPage(uri, reference, consent = adultPrompt != null)
             parsePreview(doc, reference, adultPrompt != null)
+        }
+
+    suspend fun browse(query: BrowseRequest): BrowseResults = withContext(Dispatchers.IO) {
+        parseBrowseResults(readPage(query.url()), query)
+    }
+
+    private suspend fun readPage(uri: URI, reference: WorkReference? = null, consent: Boolean = false): Document =
+        request(uri, reference, consent = consent) { response, signal ->
+            if (response.contentLengthLong > PREVIEW_LIMIT) throw SourceProblem("This AO3 page is too large.")
+            val buffer = java.io.ByteArrayOutputStream()
+            response.inputStream.use { input ->
+                val bytes = ByteArray(32 * 1024)
+                while (true) {
+                    signal()
+                    val read = input.read(bytes)
+                    if (read < 0) break
+                    if (buffer.size() + read > PREVIEW_LIMIT) throw SourceProblem("This AO3 page is too large.")
+                    buffer.write(bytes, 0, read)
+                }
+            }
+            buffer.toByteArray().inputStream().use { Jsoup.parse(it, null, response.url.toString()) }
         }
 
     suspend fun download(
@@ -137,7 +144,7 @@ internal class Ao3Source(private val limits: Ao3AccessPolicy) {
 
     private suspend fun <T> request(
         first: URI,
-        reference: WorkReference,
+        reference: WorkReference?,
         download: Boolean = false,
         consent: Boolean = false,
         consume: suspend (HttpsURLConnection, () -> Unit) -> T,
@@ -147,19 +154,23 @@ internal class Ao3Source(private val limits: Ao3AccessPolicy) {
         val context = kotlin.coroutines.coroutineContext
         repeat(5) {
             context.ensureActive()
-            if (!isAo3(current) && (!download || !isDownload(current, reference))) {
+            val officialDownload = download && reference != null && isDownload(current, reference)
+            if (!isAo3(current) && !officialDownload) {
                 throw SourceProblem("AO3 redirected to a different website.")
             }
             if (current.path.orEmpty().startsWith("/users/login")) {
                 throw SourceProblem("This work requires an AO3 login. Open the work in your browser.")
             }
-            if (download && !isDownload(current, reference)) {
+            if (download && !officialDownload) {
                 throw SourceProblem("AO3 returned a work page instead of a downloadable file.")
             }
-            if (!download && WorkReference.parse(current.toString()) != reference) {
+            if (reference == null && current.path.trimEnd('/') !in setOf("/works", "/works/search")) {
+                throw SourceProblem("AO3 redirected away from its public works listing.")
+            }
+            if (reference != null && !download && WorkReference.parse(current.toString()) != reference) {
                 throw SourceProblem("AO3 redirected away from the requested work.")
             }
-            if (!consent) {
+            if (!consent && reference != null) {
                 AdultPrompt.fromLink(reference, current.toString())?.let { prompt ->
                     throw SourceProblem("AO3 asks you to confirm that you want to view adult content.", adultPrompt = prompt)
                 }
@@ -187,7 +198,7 @@ internal class Ao3Source(private val limits: Ao3AccessPolicy) {
                             ?: throw SourceProblem("AO3 returned an incomplete redirect.")
                         current = current.resolve(location)
                     }
-                    401, 403 -> throw SourceProblem("AO3 restricted access to this work. Open it in your browser to check access.")
+                    401, 403 -> throw SourceProblem("AO3 restricted access. Open AO3 in your browser to check access.")
                     404, 410 -> throw SourceProblem("This work is unavailable on AO3.")
                     429 -> throw limits.limited(response.getHeaderField("Retry-After"), response.getHeaderField("Date"))
                     503 -> {
