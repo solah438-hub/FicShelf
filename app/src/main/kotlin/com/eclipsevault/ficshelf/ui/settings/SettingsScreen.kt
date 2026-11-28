@@ -39,7 +39,7 @@ import com.eclipsevault.ficshelf.update.UpdatesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsScreen(model: UpdatesViewModel = viewModel()) {
+internal fun SettingsScreen(beforeAbout: @Composable () -> Unit = {}, model: UpdatesViewModel = viewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -74,6 +74,7 @@ internal fun SettingsScreen(model: UpdatesViewModel = viewModel()) {
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            beforeAbout()
             Text("About", style = MaterialTheme.typography.headlineSmall)
             Text("FicShelf ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
             Text("Created by Ahmed Solah", color = MaterialTheme.colorScheme.onSurfaceVariant)

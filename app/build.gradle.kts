@@ -1,6 +1,7 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
+  id("com.google.devtools.ksp") version "2.3.13"
 }
 
 android {
@@ -15,8 +16,8 @@ android {
     minSdk = 26
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 2
+    versionName = "1.1.0"
   }
 
   buildTypes {
@@ -26,6 +27,7 @@ android {
     }
   }
   compileOptions {
+    isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
@@ -35,6 +37,8 @@ android {
     buildConfig = true
     shaders = false
   }
+
+  sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
 
   packaging {
     resources {
@@ -49,9 +53,20 @@ kotlin {
 }
 
 dependencies {
+  coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)
+
+  implementation("org.jsoup:jsoup:1.24.1")
+  implementation("androidx.fragment:fragment-ktx:1.9.0")
+  implementation("androidx.room:room-runtime:2.8.5")
+  ksp("androidx.room:room-compiler:2.8.5")
+  implementation("androidx.work:work-runtime:2.12.0")
+  implementation("org.readium.kotlin-toolkit:readium-shared:3.4.0")
+  implementation("org.readium.kotlin-toolkit:readium-streamer:3.4.0")
+  implementation("org.readium.kotlin-toolkit:readium-navigator:3.4.0")
+  implementation("androidx.compose.material:material-icons-core:1.7.8")
 
   // Core Android dependencies
   implementation(libs.androidx.core.ktx)

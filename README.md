@@ -1,12 +1,16 @@
 # FicShelf
 
-FicShelf is an Android ebook reader and personal offline library under development. This first milestone implements Settings and the GitHub Releases updater.
+FicShelf is a native Android ebook reader and personal offline story library.
+
+Open **Import from AO3**, paste a public AO3 work URL, preview the metadata, and choose **Download to Library**. FicShelf uses AO3's published HTML download link, validates the chapter count, and keeps a private EPUB that can be read offline. The Library includes favorites, collections, reading history, and EPUB or PDF export. Use **Open PDF** in the Library to view a local PDF.
+
+FicShelf asks for confirmation when AO3 presents an adult-content prompt, then follows AO3’s link for that work. FicShelf pauses requests when AO3 rate-limits them and keeps queued downloads available to retry. If you already have an official HTML download, choose **Import an AO3 HTML file** from the import screen to add it without a network request. AO3 account sign-in takes place in your browser. Embedded media that requires a remote site is represented as alt text when available. PDF text search is available on Android 15 or later.
 
 ## Build
 
 Use JDK 21 and install Android SDK Platform 37.2. Run `./gradlew :app:assembleDebug :app:testDebugUnitTest`. On Windows, use `gradlew.bat`.
 
-See [open-source foundation research](FicShelf_Open_Source_Research.md) for the planned AO3, reader and library implementation.
+See [open-source foundation research](FicShelf_Open_Source_Research.md) for the component selection and [licenses](licenses/) for their notices.
 
 ## GitHub Releases updates
 
