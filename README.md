@@ -12,17 +12,17 @@
 2. Open the APK and follow Android’s installation prompts. Android may ask you to allow installation from the browser or file manager you used.
 3. For later releases, go to **Settings → App updates → Check for updates**, then choose **Download update** and **Install update**. Android asks you to approve installation.
 
-**Release availability.** The published v1.1.0 APK includes AO3 import, the offline Library, the reader, EPUB and PDF export, and GitHub Releases updates. The current source adds AO3 browsing, browser sharing, standalone EPUB downloads, and a percentage progress bar for update downloads. See [Unreleased in the changelog](CHANGELOG.md#unreleased).
+**New in v1.2.0.** Browse and search public AO3 works, share a story from your browser into FicShelf, and save an EPUB without adding the story to your Library. The in-app updater now shows download progress as a percentage. See the [v1.2.0 changelog](CHANGELOG.md#120---2026-11-28).
 
 ## Find and save stories
 
 | I want to… | Where to go |
 | --- | --- |
-| Find public AO3 stories | On **Home**, tap **Browse AO3** to see **Latest works** or search by title, author, fandom, or tags. **Complete only** narrows the results. <sub>Unreleased</sub> |
-| Share a story from my browser | On an AO3 work or chapter page, choose **Share → FicShelf** to open the preview. <sub>Unreleased</sub> |
+| Find public AO3 stories | On **Home**, tap **Browse AO3** to see **Latest works** or search by title, author, fandom, or tags. **Complete only** narrows the results. |
+| Share a story from my browser | On an AO3 work or chapter page, choose **Share → FicShelf** to open the preview. |
 | Paste an AO3 link | Open the import screen from **Home**, paste an AO3 work or chapter link, and tap **Preview story**. |
 | Read a story offline in FicShelf | From the preview, select **Download to Library**. Follow its progress in **Downloads**. |
-| Save an EPUB file | From the preview, select **Download EPUB**, then **Save EPUB file** and choose a destination in Android’s file picker. This leaves your Library untouched. <sub>Unreleased</sub> |
+| Save an EPUB file | From the preview, select **Download EPUB**, then **Save EPUB file** and choose a destination in Android’s file picker. This leaves your Library untouched. |
 | Import an HTML file I already have | Use AO3’s **Download → HTML**, then choose **Import an AO3 HTML file** on FicShelf’s import screen. This works offline. |
 
 ## Library and reader
