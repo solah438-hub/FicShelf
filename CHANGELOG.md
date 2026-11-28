@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-11-28
 
 - Redesigned Home, Library, Downloads, story previews and details, and the EPUB and PDF reading controls.
 - Moved Settings into separate category pages for appearance, reading, library, downloads, app updates, and app information.

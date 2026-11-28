@@ -12,15 +12,13 @@
 2. Open the APK and follow Android’s installation prompts. Android may ask you to allow installation from the browser or file manager you used.
 3. For later releases, go to **Settings → App updates → Check for updates**, then choose **Download update** and **Install update**. Android asks you to approve installation.
 
-**New in v1.2.0.** Browse and search public AO3 works, share a story from your browser into FicShelf, and save an EPUB without adding the story to your Library. The in-app updater now shows download progress as a percentage. See the [v1.2.0 changelog](CHANGELOG.md#120---2026-11-28).
-
-**In development.** The current source opens recent AO3 works directly from the **Browse** tab and puts your current story first on **Home**. The reader’s **Aa** sheet includes font size, font family, page color, and **Keep Screen On**. Settings are grouped by category. See the [unreleased changes](CHANGELOG.md#unreleased).
+**New in v1.3.0.** The **Browse** tab opens with recent public AO3 works, and **Home** puts your current story first. Settings are grouped by category. The reader's **Aa** sheet includes font size, font family, page color, and **Keep Screen On**. See the [v1.3.0 changelog](CHANGELOG.md#130---2026-11-28).
 
 ## Find and save stories
 
 | I want to… | Where to go |
 | --- | --- |
-| Find public AO3 stories | On **Home**, tap **Browse AO3** to see **Latest works** or search by title, author, fandom, or tags. **Complete only** narrows the results. |
+| Find public AO3 stories | Open **Browse** to see recent public works automatically, or search by title, author, fandom, or tags. **Complete only** narrows the results. |
 | Share a story from my browser | On an AO3 work or chapter page, choose **Share → FicShelf** to open the preview. |
 | Paste an AO3 link | Open the import screen from **Home**, paste an AO3 work or chapter link, and tap **Preview story**. |
 | Read a story offline in FicShelf | From the preview, select **Download to Library**. Follow its progress in **Downloads**. |
@@ -58,7 +56,7 @@ FicShelf uses Kotlin and Jetpack Compose, Room for the local library, WorkManage
 
 ## Release checklist
 
-1. Increment `versionName` and `versionCode` in [app/build.gradle.kts](app/build.gradle.kts). Move shipped features out of **Unreleased** in the [changelog](CHANGELOG.md) and update the release availability section above.
-2. Build a universal release APK and sign it with the same certificate as the previous release. Keep the key outside the repository. The normal debug APK uses a different certificate.
-3. Publish a stable GitHub release with a matching tag and upload the signed APK as **FicShelf.apk**. Check that the GitHub Releases API includes the asset’s SHA-256 digest.
-4. Test the update from the previous official build. FicShelf checks the file size, SHA-256 digest, package, version, and signing certificate before offering installation.
+1. Choose a higher semantic version in [app/build.gradle.kts](app/build.gradle.kts). Use a patch for compatible fixes, a minor version for compatible features, and a major version for breaking changes. Set Android's `versionCode` higher than the previous public APK's code. Update the [changelog](CHANGELOG.md) and the release overview above.
+2. Build a universal release APK and verify its package, `versionName`, and `versionCode`. Sign it with the same certificate as the previous release and keep the signing key outside the repository.
+3. Upload the signed APK as **FicShelf.apk** to a stable GitHub release. The tag must match the APK version name with a leading `v` (for example, `v1.3.0` for `1.3.0`). Verify the size and SHA-256 digest, then publish it as the latest stable release.
+4. Confirm that GitHub's latest-release API returns the new tag and APK asset. Test the in-app update from the previous official build. FicShelf checks the file size, digest, package, version, and signing certificate before offering installation.
