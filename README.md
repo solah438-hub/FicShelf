@@ -16,6 +16,8 @@
 
 ## Find and save stories
 
+**v1.3.1 hotfix.** New EPUBs preserve horizontal rules. For a story already in your Library, open **Story actions → Check for story updates** and choose **Refresh offline copy** when AO3 has no changes. Export the story again to replace a previously exported EPUB.
+
 | I want to… | Where to go |
 | --- | --- |
 | Find public AO3 stories | Open **Browse** to see recent public works automatically, or search by title, author, fandom, or tags. **Complete only** narrows the results. |

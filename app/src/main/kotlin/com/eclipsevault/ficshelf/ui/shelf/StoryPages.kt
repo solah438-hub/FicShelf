@@ -227,7 +227,14 @@ internal fun StoryPage(
         when (val result = state[story.id]) {
             StoryUpdate.Checking -> item { Text("Checking AO3…") }
             is StoryUpdate.NeedsConsent -> Unit
-            StoryUpdate.Current -> item { Text("No changes were found.") }
+            is StoryUpdate.Current -> item {
+                Column {
+                    Text("No changes were found on AO3.")
+                    if (result.work.assetUrl != null) {
+                        FilledTonalButton(onClick = { confirmRefresh = true }) { Text("Refresh offline copy") }
+                    }
+                }
+            }
             is StoryUpdate.Problem -> item { Text(result.message, color = MaterialTheme.colorScheme.error) }
             is StoryUpdate.Found -> item {
                 Column {
@@ -280,11 +287,15 @@ internal fun StoryPage(
             model.checkForStoryUpdate(book, gated.prompt)
         }
     }
-    val sourceUpdate = state[story.id] as? StoryUpdate.Found
-    if (confirmRefresh && sourceUpdate != null) {
+    val replacement = when (val result = state[story.id]) {
+        is StoryUpdate.Found -> result.work
+        is StoryUpdate.Current -> result.work
+        else -> null
+    }
+    if (confirmRefresh && replacement != null) {
         ConfirmDialog(
             "Replace the offline copy?", "FicShelf will keep your current copy until the new download is complete.",
-            "Update", { confirmRefresh = false }, { model.queue(sourceUpdate.work, update = true); confirmRefresh = false }
+            "Replace copy", { confirmRefresh = false }, { model.queue(replacement, update = true); confirmRefresh = false }
         )
     }
     if (manageCollections) {

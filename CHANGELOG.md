@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 - 2026-11-28
+
+- Preserved horizontal rules from AO3 in EPUBs so thematic breaks remain visible.
+- Added a way to refresh the offline copy even when AO3 has no story updates.
+
 ## 1.3.0 - 2026-11-28
 
 - Redesigned Home, Library, Downloads, story previews and details, and the EPUB and PDF reading controls.

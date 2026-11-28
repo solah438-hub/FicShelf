@@ -358,7 +358,7 @@ private fun safeXhtml(markup: String): String {
         media.replaceWith(Element("span").text(label))
     }
     val safe = Safelist.relaxed()
-        .addTags("abbr", "bdi", "cite", "del", "details", "dfn", "figcaption", "figure", "ins", "kbd", "mark",
+        .addTags("abbr", "bdi", "cite", "del", "details", "dfn", "figcaption", "figure", "hr", "ins", "kbd", "mark",
             "q", "rp", "rt", "ruby", "s", "samp", "section", "small", "span", "summary", "time", "u", "var", "wbr")
         .removeTags("img")
         .addAttributes(":all", "title", "id", "lang", "dir")

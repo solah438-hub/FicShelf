@@ -46,7 +46,7 @@ internal sealed interface PreviewState {
 
 internal sealed interface StoryUpdate {
     data object Checking : StoryUpdate
-    data object Current : StoryUpdate
+    data class Current(val work: WorkPreview) : StoryUpdate
     data class Problem(val message: String) : StoryUpdate
     data class NeedsConsent(val prompt: AdultPrompt) : StoryUpdate
     data class Found(val work: WorkPreview) : StoryUpdate
@@ -163,7 +163,7 @@ internal class ShelfViewModel(application: Application) : AndroidViewModel(appli
                 val fresh = app.source.preview(reference, approved)
                 val before = book.metadata
                 val after = fresh.metadata
-                if (before != after) StoryUpdate.Found(fresh) else StoryUpdate.Current
+                if (before != after) StoryUpdate.Found(fresh) else StoryUpdate.Current(fresh)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
