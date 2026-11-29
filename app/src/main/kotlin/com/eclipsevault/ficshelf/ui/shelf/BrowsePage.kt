@@ -92,7 +92,7 @@ internal class BrowseViewModel(application: Application) : AndroidViewModel(appl
 }
 
 @Composable
-internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = viewModel()) {
+internal fun BrowsePage(open: (WorkReference) -> Unit, importLink: (() -> Unit)? = null, model: BrowseViewModel = viewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val browser = LocalUriHandler.current
@@ -119,6 +119,7 @@ internal fun BrowsePage(open: (WorkReference) -> Unit, model: BrowseViewModel = 
     LazyColumn(state = list, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("Browse AO3", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
+            if (importLink != null) TextButton(onClick = importLink) { Text("Import AO3 link or HTML file") }
         }
         item {
             OutlinedTextField(

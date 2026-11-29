@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 - 2026-11-29
+
+- Rebuilt FicShelf around the new reader and library, with EPUB and PDF support, E-Ink controls, read aloud, notes, and vocabulary tools.
+- Added AO3 browsing, paste-link import, browser sharing, official HTML import, and standalone EPUB export to the new app.
+- Added migration of saved AO3 EPUBs into the main library while keeping the previous AO3 library data available.
+
 ## 1.3.1 - 2026-11-28
 
 - Preserved horizontal rules from AO3 in EPUBs so thematic breaks remain visible.

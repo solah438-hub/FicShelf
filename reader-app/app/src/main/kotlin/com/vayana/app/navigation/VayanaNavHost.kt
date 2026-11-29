@@ -1,0 +1,303 @@
+package com.vayana.app.navigation
+
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import com.eclipsevault.ficshelf.MainActivity as Ao3Activity
+import com.vayana.app.AppUpdatesScreen
+import kotlinx.serialization.Serializable
+
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import com.vayana.core.designsystem.theme.LocalDisplayProfile
+import com.vayana.core.designsystem.theme.LocalMotionSetting
+import com.vayana.core.designsystem.theme.vayanaNavEnter
+import com.vayana.core.designsystem.theme.vayanaNavExit
+import com.vayana.core.designsystem.theme.vayanaNavPopEnter
+import com.vayana.core.designsystem.theme.vayanaNavPopExit
+import com.vayana.core.designsystem.theme.vayanaSharedElementEnter
+import com.vayana.core.designsystem.theme.vayanaSharedElementExit
+import com.vayana.core.designsystem.theme.vayanaSharedElementCrossfadeEnter
+import com.vayana.core.designsystem.theme.vayanaSharedElementCrossfadeExit
+import com.vayana.core.designsystem.theme.vayanaNavTabEnter
+import com.vayana.core.designsystem.theme.vayanaNavTabExit
+import com.vayana.feature.library.RecentlyDeletedRoute as RecentlyDeletedScreenRoute
+import com.vayana.feature.library.LibraryAddAction
+import com.vayana.feature.library.BookOpenTransitionSource
+import com.vayana.feature.library.ProvideBookSharedTransitionScopes
+import com.vayana.feature.library.LibraryViewModel
+import com.vayana.feature.library.ShelfDetailRoute as ShelfDetailScreenRoute
+import com.vayana.feature.library.ShelvesRoute as ShelvesScreenRoute
+import com.vayana.feature.library.SeriesFolderScreenRoute
+import com.vayana.feature.notes.NotesRoute
+import com.vayana.feature.help.HelpRoute as HelpScreenRoute
+import com.vayana.feature.reader.ReaderRoute as ReaderScreenRoute
+import com.vayana.feature.search.SearchRoute as SearchScreenRoute
+import com.vayana.feature.settings.DiagnosticsRoute as DiagnosticsScreenRoute
+import com.vayana.feature.settings.SettingsRoute as SettingsScreenRoute
+import com.vayana.feature.statistics.HighlightReviewRoute as HighlightReviewScreenRoute
+import com.vayana.feature.statistics.LearnWordsRoute as LearnWordsScreenRoute
+import com.vayana.feature.statistics.StatisticsRoute
+import com.vayana.feature.statistics.VocabularyReviewRoute as VocabularyReviewScreenRoute
+
+@Serializable
+internal data object AppUpdatesRoute
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun VayanaNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    startDestination: TopLevelRoute = TopLevelRoute.Library,
+) {
+    val displayProfile = LocalDisplayProfile.current
+    val motionSetting = LocalMotionSetting.current
+    val motionScheme = MaterialTheme.motionScheme
+    val context = LocalContext.current
+
+    SharedTransitionLayout(modifier = modifier) {
+        NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = Modifier.fillMaxSize(),
+        enterTransition = {
+            when {
+                targetState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeEnter(displayProfile, motionSetting)
+                targetState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementEnter(displayProfile, motionSetting)
+                initialState.destination.isTopLevelTab() && targetState.destination.isTopLevelTab() ->
+                    vayanaNavTabEnter(displayProfile, motionSetting, motionScheme, initialState.destination.tabDirectionTo(targetState.destination))
+                else -> vayanaNavEnter(displayProfile, motionSetting, motionScheme)
+            }
+        },
+        exitTransition = {
+            when {
+                targetState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeExit(displayProfile, motionSetting)
+                targetState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementExit(displayProfile, motionSetting)
+                initialState.destination.isTopLevelTab() && targetState.destination.isTopLevelTab() ->
+                    vayanaNavTabExit(displayProfile, motionSetting, motionScheme, initialState.destination.tabDirectionTo(targetState.destination))
+                else -> vayanaNavExit(displayProfile, motionSetting, motionScheme)
+            }
+        },
+        popEnterTransition = {
+            when {
+                initialState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeEnter(displayProfile, motionSetting)
+                initialState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementEnter(displayProfile, motionSetting)
+                initialState.destination.isTopLevelTab() && targetState.destination.isTopLevelTab() ->
+                    vayanaNavTabEnter(displayProfile, motionSetting, motionScheme, initialState.destination.tabDirectionTo(targetState.destination))
+                else -> vayanaNavPopEnter(displayProfile, motionSetting, motionScheme)
+            }
+        },
+        popExitTransition = {
+            when {
+                initialState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeExit(displayProfile, motionSetting)
+                initialState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementExit(displayProfile, motionSetting)
+                initialState.destination.isTopLevelTab() && targetState.destination.isTopLevelTab() ->
+                    vayanaNavTabExit(displayProfile, motionSetting, motionScheme, initialState.destination.tabDirectionTo(targetState.destination))
+                else -> vayanaNavPopExit(displayProfile, motionSetting, motionScheme)
+            }
+        },
+        predictivePopEnterTransition = { _ ->
+            when {
+                initialState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeEnter(displayProfile, motionSetting)
+                initialState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementEnter(displayProfile, motionSetting)
+                else -> fadeIn(animationSpec = spring(dampingRatio = 1f, stiffness = 1_600f))
+            }
+        },
+        predictivePopExitTransition = { _ ->
+            when {
+                initialState.bookOpenTransitionSource() == BookOpenTransitionSource.COVER ->
+                    vayanaSharedElementCrossfadeExit(displayProfile, motionSetting)
+                initialState.destination.hasRoute<BookDetailRoute>() ->
+                    vayanaSharedElementExit(displayProfile, motionSetting)
+                else -> scaleOut(targetScale = 0.7f)
+            }
+        },
+    ) {
+        composable<TopLevelRoute.Library> { backStackEntry ->
+            val addBookActionName by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(LIBRARY_ADD_ACTION_KEY, null)
+                .collectAsState()
+            LibraryListDetailRoute(
+                navController = navController,
+                sharedTransitionScope = this@SharedTransitionLayout,
+                animatedVisibilityScope = this@composable,
+                onSettingsClick = { navController.navigate(SettingsRoute) },
+                onSearchClick = { navController.navigate(SearchRoute) },
+                onRecentlyDeletedClick = { navController.navigate(RecentlyDeletedRoute) },
+                onShelvesClick = { navController.navigate(ShelvesRoute) },
+                onContinueReading = { bookId, locator ->
+                    navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator))
+                },
+                addBookAction = LibraryAddAction.entries.find { action -> action.name == addBookActionName },
+                onAddBookActionHandled = {
+                    backStackEntry.savedStateHandle[LIBRARY_ADD_ACTION_KEY] = null
+                },
+                onImportAo3 = {
+                    context.startActivity(Intent(context, Ao3Activity::class.java).putExtra(Ao3Activity.EXTRA_AO3_TOOLS, true))
+                },
+            )
+        }
+        composable<TopLevelRoute.Notes> {
+            NotesRoute(
+                onOpenReader = { bookId, locator ->
+                    navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator))
+                },
+            )
+        }
+        composable<TopLevelRoute.Statistics> {
+            StatisticsRoute(
+                onReviewVocabulary = { navController.navigate(VocabularyReviewRoute) },
+                onOpenLearnWords = { navController.navigate(LearnWordsRoute) },
+                onReviewHighlights = { navController.navigate(HighlightReviewRoute) },
+            )
+        }
+        composable<VocabularyReviewRoute> {
+            VocabularyReviewScreenRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HighlightReviewRoute> {
+            HighlightReviewScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenReader = { bookId, locator -> navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator)) },
+            )
+        }
+        composable<LearnWordsRoute> {
+            LearnWordsScreenRoute(onBack = { navController.popBackStack() })
+        }
+        composable<SettingsRoute> {
+            SettingsScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenLibrary = { navController.popBackStack() },
+                onHelpClick = { navController.navigate(HelpRoute) },
+                onDiagnosticsClick = { navController.navigate(DiagnosticsRoute) },
+                onAppUpdatesClick = { navController.navigate(AppUpdatesRoute) },
+            )
+        }
+        composable<AppUpdatesRoute> { AppUpdatesScreen { navController.popBackStack() } }
+        composable<HelpRoute> {
+            HelpScreenRoute(onBack = { navController.popBackStack() })
+        }
+        composable<DiagnosticsRoute> {
+            DiagnosticsScreenRoute(onBack = { navController.popBackStack() })
+        }
+        composable<SearchRoute> {
+            SearchScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenBook = { bookId -> navController.navigate(BookDetailRoute(bookId)) },
+                onOpenReader = { bookId, locator -> navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator)) },
+            )
+        }
+        composable<RecentlyDeletedRoute> {
+            RecentlyDeletedScreenRoute(onBack = { navController.popBackStack() })
+        }
+        composable<ShelvesRoute> {
+            ShelvesScreenRoute(
+                onBack = { navController.popBackStack() },
+                onShelfClick = { shelfId -> navController.navigate(ShelfDetailRoute(shelfId)) },
+                onBookClick = { bookId -> navController.navigate(BookDetailRoute(bookId)) },
+            )
+        }
+        composable<ShelfDetailRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<ShelfDetailRoute>()
+            ShelfDetailScreenRoute(
+                shelfId = route.shelfId,
+                onBack = { navController.popBackStack() },
+                onBookClick = { bookId -> navController.navigate(BookDetailRoute(bookId)) },
+            )
+        }
+        composable<SeriesFolderRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<SeriesFolderRoute>()
+            SeriesFolderScreenRoute(
+                seriesKey = route.seriesKey,
+                onBack = { navController.popBackStack() },
+                onBookClick = { bookId -> navController.navigate(BookDetailRoute(bookId)) },
+            )
+        }
+        composable<BookDetailRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<BookDetailRoute>()
+            val transitionSource = remember(route.transitionSource) {
+                BookOpenTransitionSource.entries.firstOrNull { source -> source.name == route.transitionSource }
+            }
+            val viewModelOwner = remember(backStackEntry) {
+                navController.previousBackStackEntry
+                    ?.takeIf { entry -> entry.destination.hasRoute<TopLevelRoute.Library>() }
+                    ?: backStackEntry
+            }
+            val libraryViewModel: LibraryViewModel = hiltViewModel(viewModelOwner)
+            ProvideBookSharedTransitionScopes(this@SharedTransitionLayout, this@composable) {
+                com.vayana.feature.library.BookDetailRoute(
+                    bookId = route.bookId,
+                    transitionSource = transitionSource,
+                    viewModel = libraryViewModel,
+                    onBack = { navController.popBackStack() },
+                    onReadableSourceChanged = { readable ->
+                        backStackEntry.savedStateHandle[BOOK_DETAIL_READABLE_KEY] = readable
+                    },
+                    onContinueReading = { bookId, locator ->
+                        navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator))
+                    },
+                    onOpenNotes = { bookId -> navController.navigate(BookNotesRoute(bookId)) },
+                    onReadFromStart = { bookId -> navController.navigate(ReaderRoute(bookId = bookId, fromStart = true)) },
+                )
+            }
+        }
+        composable<BookNotesRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<BookNotesRoute>()
+            NotesRoute(
+                onOpenReader = { bookId, locator ->
+                    navController.navigate(ReaderRoute(bookId = bookId, targetLocator = locator))
+                },
+                bookId = route.bookId,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<ReaderRoute> {
+            ReaderScreenRoute(
+                onBack = { navController.popBackStack() },
+                onReviewVocabulary = { navController.navigate(VocabularyReviewRoute) },
+            )
+        }
+        }
+    }
+}
+
+private fun NavDestination.isTopLevelTab(): Boolean =
+    TopLevelDestination.entries.any { destination -> hasRoute(destination.routeClass) }
+
+private fun NavBackStackEntry.bookOpenTransitionSource(): BookOpenTransitionSource? {
+    if (!destination.hasRoute<BookDetailRoute>()) return null
+    val sourceName = toRoute<BookDetailRoute>().transitionSource ?: return null
+    return BookOpenTransitionSource.entries.firstOrNull { source -> source.name == sourceName }
+}
+
+private fun NavDestination.tabDirectionTo(target: NavDestination): Int {
+    val initialIndex = TopLevelDestination.entries.indexOfFirst { hasRoute(it.routeClass) }
+    val targetIndex = TopLevelDestination.entries.indexOfFirst { target.hasRoute(it.routeClass) }
+    return if (targetIndex >= initialIndex) 1 else -1
+}

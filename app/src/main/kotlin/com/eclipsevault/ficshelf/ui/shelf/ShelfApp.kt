@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eclipsevault.ficshelf.SharedAo3Link
+import com.eclipsevault.ficshelf.FicShelfApplication
 import com.eclipsevault.ficshelf.library.AppTheme
 import com.eclipsevault.ficshelf.library.ShelfBook
 import com.eclipsevault.ficshelf.reader.PdfActivity
@@ -71,13 +72,20 @@ private enum class ShelfTab(val label: String, val icon: ImageVector) {
 internal fun ShelfApp(
     shared: SharedAo3Link? = null,
     shareHandled: (SharedAo3Link) -> Unit = {},
+    ao3ToolsOnly: Boolean = false,
     model: ShelfViewModel = viewModel(),
 ) {
     val shelf by model.data.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(ShelfTab.Home.name) }
+    var tab by rememberSaveable {
+        mutableStateOf(when {
+            !ao3ToolsOnly -> ShelfTab.Home.name
+            shared != null -> ShelfTab.Library.name
+            else -> ShelfTab.Browse.name
+        })
+    }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var storyId by rememberSaveable { mutableStateOf<String?>(null) }
     var previousPage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -128,6 +136,10 @@ internal fun ShelfApp(
     }
 
     fun read(book: ShelfBook, chapter: String? = null) {
+        if (ao3ToolsOnly && chapter == null &&
+            (context.applicationContext as? FicShelfApplication)
+                ?.openInMainReader(context, book.record.id) == true
+        ) return
         context.startActivity(ReaderActivity.open(context, book.record.id, chapter))
     }
 
@@ -148,7 +160,7 @@ internal fun ShelfApp(
         }
     }
     BackHandler(enabled = page != null, onBack = ::closePage)
-    BackHandler(enabled = page == null && currentTab != ShelfTab.Home) { tab = ShelfTab.Home.name }
+    BackHandler(enabled = !ao3ToolsOnly && page == null && currentTab != ShelfTab.Home) { tab = ShelfTab.Home.name }
 
     val useDarkTheme = when (settings.theme) {
         AppTheme.System -> isSystemInDarkTheme()
@@ -167,7 +179,7 @@ internal fun ShelfApp(
                                 "collections" -> "Collections"
                                 "statistics" -> "Reading statistics"
                                 "storage" -> "Storage"
-                                else -> currentTab.label
+                                    else -> if (ao3ToolsOnly && currentTab == ShelfTab.Library) "Saved AO3 stories" else currentTab.label
                             })
                         },
                         navigationIcon = {
@@ -182,12 +194,13 @@ internal fun ShelfApp(
                 if (page == null) {
                     Surface(shape = CircleShape, shadowElevation = 3.dp, modifier = Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
                         NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                            ShelfTab.entries.forEach { destination ->
+                            val destinations = if (ao3ToolsOnly) listOf(ShelfTab.Browse, ShelfTab.Library, ShelfTab.Downloads) else ShelfTab.entries
+                            destinations.forEach { destination ->
                                 NavigationBarItem(
                                     selected = destination == currentTab,
                                     onClick = { tab = destination.name },
                                     icon = { Icon(destination.icon, contentDescription = null) },
-                                    label = { Text(destination.label) }
+                                    label = { Text(if (ao3ToolsOnly && destination == ShelfTab.Library) "Saved AO3" else destination.label) }
                                 )
                             }
                         }
@@ -235,7 +248,7 @@ internal fun ShelfApp(
                                     downloads = { tab = ShelfTab.Downloads.name },
                                     statistics = { openUtility("statistics") },
                                 )
-                                ShelfTab.Browse -> BrowsePage(open = { openImport(it) })
+                                ShelfTab.Browse -> BrowsePage(open = { openImport(it) }, importLink = if (ao3ToolsOnly) { { openImport() } } else null)
                                 ShelfTab.Library -> LibraryPage(shelf, settings, model, { openImport() }, ::showStory,
                                     openPdf = { openPdf.launch(arrayOf("application/pdf")) },
                                     openCollections = { openUtility("collections") })

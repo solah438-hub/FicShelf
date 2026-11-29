@@ -22,7 +22,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) receiveShare(intent)
         setContent {
-            ShelfApp(shared = shared, shareHandled = { if (shared === it) shared = null })
+            ShelfApp(
+                shared = shared,
+                shareHandled = { if (shared === it) shared = null },
+                ao3ToolsOnly = intent.getBooleanExtra(EXTRA_AO3_TOOLS, false),
+            )
         }
     }
 
@@ -39,5 +43,9 @@ class MainActivity : ComponentActivity() {
         val reference = listOfNotNull(extra, clip?.text?.toString(), clip?.uri?.toString())
             .firstNotNullOfOrNull(::workFromSharedText)
         shared = SharedAo3Link(reference)
+    }
+
+    companion object {
+        const val EXTRA_AO3_TOOLS = "com.eclipsevault.ficshelf.AO3_TOOLS"
     }
 }
