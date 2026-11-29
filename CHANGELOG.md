@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 - 2026-11-29
+
+- Fixed the library home title to show FicShelf.
+- Fixed a settings chip animation that could crash when changing an Appearance choice. Added Forest, Ocean, and Plum accent palettes and grouped the Appearance settings.
+- Made App updates a dedicated card in the Settings list.
+
 ## 2.0.0 - 2026-11-29
 
 - Rebuilt FicShelf around the new reader and library, with EPUB and PDF support, E-Ink controls, read aloud, notes, and vocabulary tools.

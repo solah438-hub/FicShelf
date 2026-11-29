@@ -5,6 +5,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /** docs/PRODUCT_SPEC.md §6. No component reads `isSystemInDarkTheme()` or checks hardware directly — everything reads this. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class AccentPalette { DEFAULT, FOREST, OCEAN, PLUM }
+
 enum class DisplayProfile { STANDARD, E_INK }
 
 /** Design/DESIGN_SPEC.md §1: softer dark (raised black point) and true-black (AMOLED) are both dark-mode variants. */

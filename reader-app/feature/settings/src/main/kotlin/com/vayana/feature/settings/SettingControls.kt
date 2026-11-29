@@ -1,7 +1,6 @@
 package com.vayana.feature.settings
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +54,6 @@ import com.vayana.core.designsystem.theme.vayanaFadeIn
 import com.vayana.core.designsystem.theme.vayanaFadeOut
 import com.vayana.core.designsystem.theme.vayanaScaleIn
 import com.vayana.core.designsystem.theme.vayanaScaleOut
-import com.vayana.core.designsystem.theme.vayanaSpring
 import com.vayana.core.designsystem.tokens.Paddings
 import com.vayana.core.designsystem.tokens.Radii
 import com.vayana.core.designsystem.tokens.Sizes
@@ -288,11 +286,6 @@ private fun ChoiceSettingControl(setting: ChoiceSetting<*>, value: Any, onUpdate
     ) {
         setting.options.forEach { option ->
             val selected = option.value == value
-            val cornerRadius by animateDpAsState(
-                targetValue = if (selected) Radii.full else Radii.small,
-                animationSpec = vayanaSpring(),
-                label = "SettingsChoiceChipCorner",
-            )
             FilterChip(
                 selected = selected,
                 onClick = { onUpdate(option.value) },
@@ -317,7 +310,8 @@ private fun ChoiceSettingControl(setting: ChoiceSetting<*>, value: Any, onUpdate
                 } else {
                     null
                 },
-                shape = RoundedCornerShape(cornerRadius),
+                // A spring between the pill and compact radii can overshoot below zero.
+                shape = RoundedCornerShape(if (selected) Radii.full else Radii.small),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     labelColor = MaterialTheme.colorScheme.onSurfaceVariant,

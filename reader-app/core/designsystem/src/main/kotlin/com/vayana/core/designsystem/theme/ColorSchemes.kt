@@ -158,4 +158,28 @@ object ColorSchemes {
         darkVariant == DarkVariant.SOFTER -> softerDark
         else -> dark
     }
+
+    fun withAccent(scheme: ColorScheme, palette: AccentPalette, isDark: Boolean): ColorScheme {
+        val colors = when (palette) {
+            AccentPalette.DEFAULT -> return scheme
+            AccentPalette.FOREST -> if (isDark) {
+                AccentColors(0xFFA6D5B3, 0xFF123822, 0xFF244F35, 0xFFC9F0D4)
+            } else AccentColors(0xFF2C6245, 0xFFFFFFFF, 0xFFC9EBD3, 0xFF113B26)
+            AccentPalette.OCEAN -> if (isDark) {
+                AccentColors(0xFFA5D0F4, 0xFF07334E, 0xFF1D4A67, 0xFFC8E7FF)
+            } else AccentColors(0xFF245E83, 0xFFFFFFFF, 0xFFD0E8FA, 0xFF103A54)
+            AccentPalette.PLUM -> if (isDark) {
+                AccentColors(0xFFDEB7E5, 0xFF44264D, 0xFF5E3B67, 0xFFF7D7FA)
+            } else AccentColors(0xFF74457C, 0xFFFFFFFF, 0xFFF3D9F5, 0xFF4C2754)
+        }
+        return scheme.copy(
+            primary = Color(colors.primary),
+            onPrimary = Color(colors.onPrimary),
+            primaryContainer = Color(colors.container),
+            onPrimaryContainer = Color(colors.onContainer),
+            surfaceTint = Color(colors.primary),
+        )
+    }
+
+    private data class AccentColors(val primary: Long, val onPrimary: Long, val container: Long, val onContainer: Long)
 }

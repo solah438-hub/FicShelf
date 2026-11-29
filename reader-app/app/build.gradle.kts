@@ -24,8 +24,8 @@ android {
 
     defaultConfig {
         applicationId = "com.eclipsevault.ficshelf"
-        versionCode = 6
-        versionName = "2.0.0"
+        versionCode = 7
+        versionName = "2.0.1"
     }
 
     signingConfigs {

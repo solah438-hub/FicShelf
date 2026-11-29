@@ -131,6 +131,7 @@ private fun Preferences.toSnapshot(): SettingsSnapshot {
     return SettingsSnapshot(
         onboardingCompleted = this[OnboardingCompletedKey] ?: false,
         themeMode = read(SettingsRegistry.ThemeMode),
+        accentPalette = read(SettingsRegistry.AppAccent),
         displayProfile = read(SettingsRegistry.DisplayProfile),
         darkVariant = read(SettingsRegistry.DarkVariant),
         motionSetting = read(SettingsRegistry.Motion),

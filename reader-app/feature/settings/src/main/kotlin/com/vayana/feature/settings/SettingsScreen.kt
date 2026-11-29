@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sync
@@ -255,6 +256,7 @@ private fun SettingsScreen(
                         visibleSettings = visibleSettings,
                         settings = settings,
                         onHelpAndAboutClick = { helpAndAboutOpen = true },
+                        onAppUpdatesClick = onAppUpdatesClick,
                         onQueryChange = { query = it },
                         onGroupSelected = {
                             selectedGroup = it
@@ -367,6 +369,7 @@ private fun SettingsScreen(
                     visibleSettings = visibleSettings,
                     settings = settings,
                     onHelpAndAboutClick = { helpAndAboutOpen = true },
+                    onAppUpdatesClick = onAppUpdatesClick,
                     onQueryChange = { query = it },
                     onGroupSelected = {
                         selectedGroup = it
@@ -623,6 +626,7 @@ private fun SettingsHub(
     visibleSettings: List<Setting<out Any>>,
     settings: SettingsSnapshot,
     onHelpAndAboutClick: () -> Unit,
+    onAppUpdatesClick: (() -> Unit)?,
     onQueryChange: (String) -> Unit,
     onGroupSelected: (SettingsGroup) -> Unit,
     onUpdate: (Setting<Any>, Any) -> Unit,
@@ -641,6 +645,18 @@ private fun SettingsHub(
         item {
             SettingsContentContainer {
                 SettingsSearchField(query = query, onQueryChange = onQueryChange)
+            }
+        }
+        if (onAppUpdatesClick != null && query.isBlank()) {
+            item {
+                SettingsContentContainer {
+                    SettingsNavigationCard(
+                        title = stringResource(R.string.settings_app_updates),
+                        subtitle = stringResource(R.string.settings_app_updates_subtitle),
+                        icon = Icons.Outlined.Refresh,
+                        onClick = onAppUpdatesClick,
+                    )
+                }
             }
         }
         if (query.isBlank()) {
@@ -750,7 +766,29 @@ private fun SettingsGroupDetail(
                 }
             }
         }
-        if (groupSettings.isNotEmpty()) {
+        if (group == SettingsGroup.APPEARANCE) {
+            val colorSettings = setOf<Setting<out Any>>(
+                SettingsRegistry.ThemeMode, SettingsRegistry.AppAccent, SettingsRegistry.DarkVariant, SettingsRegistry.DynamicColor,
+            )
+            val displaySettings = setOf<Setting<out Any>>(
+                SettingsRegistry.DisplayProfile, SettingsRegistry.Motion, SettingsRegistry.EinkAudioFeatures, SettingsRegistry.EinkRefreshEveryPages,
+            )
+            val sections = listOf(
+                R.string.settings_appearance_colors to groupSettings.filter { it in colorSettings },
+                R.string.settings_appearance_display to groupSettings.filter { it in displaySettings },
+                R.string.settings_appearance_layout to groupSettings.filterNot { it in colorSettings || it in displaySettings },
+            )
+            sections.forEach { (title, rows) ->
+                if (rows.isNotEmpty()) item(key = title) {
+                    SettingsContentContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                            SettingsPanelCard(rows, settings, onUpdate, onReset)
+                        }
+                    }
+                }
+            }
+        } else if (groupSettings.isNotEmpty()) {
             item {
                 SettingsContentContainer {
                     SettingsPanelCard(
@@ -1246,6 +1284,7 @@ internal fun Setting<out Any>.asAny(): Setting<Any> = this as Setting<Any>
 
 private fun SettingsSnapshot.valueFor(setting: Setting<out Any>): Any = when (setting) {
     SettingsRegistry.ThemeMode -> themeMode
+    SettingsRegistry.AppAccent -> accentPalette
     SettingsRegistry.DisplayProfile -> displayProfile
     SettingsRegistry.EinkAudioFeatures -> einkAudioFeaturesEnabled
     SettingsRegistry.DarkVariant -> darkVariant
@@ -1312,6 +1351,7 @@ private fun Setting<out Any>.isVisibleFor(settings: SettingsSnapshot): Boolean =
 private fun Setting<out Any>.searchTokens(): String {
     val synonyms = when (this) {
         SettingsRegistry.ThemeMode -> "theme system light dark appearance display"
+        SettingsRegistry.AppAccent -> "accent palette color forest ocean plum"
         SettingsRegistry.DisplayProfile -> "display profile eink e ink contrast screen"
         SettingsRegistry.EinkAudioFeatures -> "eink e ink audio sound speaker read aloud tts disable"
         SettingsRegistry.DarkVariant -> "dark black oled softer night theme"

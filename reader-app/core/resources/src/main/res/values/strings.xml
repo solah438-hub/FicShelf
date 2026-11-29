@@ -65,7 +65,16 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_finish">Start reading</string>
 
-    <string name="library_title">vayana</string>
+    <string name="settings_app_updates_subtitle">Check GitHub for a new FicShelf version</string>
+    <string name="settings_accent_palette_title">Accent palette</string>
+    <string name="settings_accent_palette_subtitle">Choose app colors when wallpaper colors and E-Ink are off.</string>
+    <string name="settings_accent_default">FicShelf</string>
+    <string name="settings_accent_forest">Forest</string>
+    <string name="settings_accent_ocean">Ocean</string>
+    <string name="settings_accent_plum">Plum</string>
+    <string name="settings_appearance_colors">Theme and colors</string>
+    <string name="settings_appearance_display">Display and motion</string>
+    <string name="settings_appearance_layout">Layout and dates</string>
     <string name="input_clear_content_description">Clear text</string>
     <string name="library_search_content_description">Search books and notes</string>
     <string name="library_search_placeholder">Search title, author, description</string>
@@ -500,7 +509,7 @@
     <string name="notes_source_mine">Mine</string>
     <string name="notes_source_community">Community</string>
     <string name="notes_share_content_description">Share</string>
-    <string name="share_card_watermark">vayana</string>
+    <string name="share_card_watermark">FicShelf</string>
     <string name="share_card_share_text">Share text</string>
     <string name="share_card_share_image">Share image</string>
     <string name="share_card_image_chooser_title">Share image</string>
@@ -660,7 +669,7 @@
 
     <string name="help_title">Help &amp; About</string>
     <string name="help_back_content_description">Back</string>
-    <string name="help_heading">Getting the most out of vayana</string>
+    <string name="help_heading">Getting the most out of FicShelf</string>
     <string name="help_section_library_title">Library</string>
     <string name="help_section_reader_title">Reader</string>
     <string name="help_section_notes_title">Notes</string>
@@ -673,7 +682,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_tablet_select_category">Select a settings category</string>
     <string name="settings_search_placeholder">Try “theme”, “font”, or “page”</string>
-    <string name="settings_profile_title">vayana library</string>
+    <string name="settings_profile_title">FicShelf library</string>
     <string name="settings_profile_subtitle">Offline reader settings for this device</string>
     <string name="settings_category_open_content_description">Open setting group</string>
     <string name="settings_no_matches_title">No matching settings</string>

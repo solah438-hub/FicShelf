@@ -6,6 +6,7 @@ import com.vayana.core.designsystem.theme.DateFormatStyle
 import com.vayana.core.designsystem.theme.DisplayProfile
 import com.vayana.core.designsystem.theme.MotionSetting
 import com.vayana.core.designsystem.theme.ThemeMode
+import com.vayana.core.designsystem.theme.AccentPalette
 import com.vayana.core.resources.R
 import java.time.DayOfWeek
 
@@ -92,6 +93,7 @@ data class ImportedFont(
 data class SettingsSnapshot(
     val onboardingCompleted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentPalette: AccentPalette = AccentPalette.DEFAULT,
     val displayProfile: DisplayProfile = DisplayProfile.STANDARD,
     val darkVariant: DarkVariant = DarkVariant.STANDARD,
     val motionSetting: MotionSetting = MotionSetting.FULL,
@@ -183,6 +185,19 @@ enum class RecentlyDeletedRetention(val days: Int) { FOREVER(0), DAYS_7(7), DAYS
 enum class WeekStart(val day: DayOfWeek) { SUNDAY(DayOfWeek.SUNDAY), MONDAY(DayOfWeek.MONDAY) }
 
 object SettingsRegistry {
+    val AppAccent = ChoiceSetting(
+        key = "appearance.accent_palette",
+        defaultValue = AccentPalette.DEFAULT,
+        titleRes = R.string.settings_accent_palette_title,
+        subtitleRes = R.string.settings_accent_palette_subtitle,
+        group = SettingsGroup.APPEARANCE,
+        options = listOf(
+            ChoiceOption(AccentPalette.DEFAULT, R.string.settings_accent_default),
+            ChoiceOption(AccentPalette.FOREST, R.string.settings_accent_forest),
+            ChoiceOption(AccentPalette.OCEAN, R.string.settings_accent_ocean),
+            ChoiceOption(AccentPalette.PLUM, R.string.settings_accent_plum),
+        ),
+    )
     val ThemeMode: ChoiceSetting<com.vayana.core.designsystem.theme.ThemeMode> =
         ChoiceSetting<com.vayana.core.designsystem.theme.ThemeMode>(
         key = "appearance.theme_mode",
@@ -705,6 +720,7 @@ object SettingsRegistry {
     /** Also the on-screen order within each [SettingsGroup]. */
     val all: List<Setting<out Any>> = listOf(
         ThemeMode,
+        AppAccent,
         DarkVariant,
         DynamicColor,
         DisplayProfile,

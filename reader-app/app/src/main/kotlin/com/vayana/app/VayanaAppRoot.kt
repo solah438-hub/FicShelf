@@ -56,6 +56,7 @@ fun VayanaAppRoot(requestedBook: MutableStateFlow<Long?>) {
         darkVariant = settings.darkVariant,
         motionSetting = settings.motionSetting,
         dynamicColor = settings.dynamicColor,
+        accentPalette = settings.accentPalette,
         dateFormatStyle = settings.dateFormatStyle,
     ) {
         if (!settings.onboardingCompleted) {

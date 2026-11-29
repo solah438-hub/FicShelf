@@ -52,6 +52,7 @@ fun VayanaTheme(
     darkVariant: DarkVariant = LocalDarkVariant.current,
     motionSetting: MotionSetting = LocalMotionSetting.current,
     dynamicColor: Boolean = LocalDynamicColor.current,
+    accentPalette: AccentPalette = AccentPalette.DEFAULT,
     dateFormatStyle: DateFormatStyle = LocalDateFormatStyle.current,
     content: @Composable () -> Unit,
 ) {
@@ -64,7 +65,8 @@ fun VayanaTheme(
     val colorScheme = if (dynamicColor && displayProfile != DisplayProfile.E_INK && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         ColorSchemes.dynamic(LocalContext.current, isDark, darkVariant)
     } else {
-        ColorSchemes.forProfile(displayProfile, isDark, darkVariant)
+        val base = ColorSchemes.forProfile(displayProfile, isDark, darkVariant)
+        if (displayProfile == DisplayProfile.E_INK) base else ColorSchemes.withAccent(base, accentPalette, isDark)
     }
     val motionScheme = motionSchemeFor(displayProfile, motionSetting)
 
